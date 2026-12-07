@@ -62,6 +62,7 @@
         }
 
         nav.tabs button.activo { background: var(--primary); color: white; }
+        button:disabled { opacity: .4; cursor: not-allowed; }
 
         /* Cada "vista" es una sección que se muestra u oculta */
         .vista { display: none; }
@@ -324,13 +325,17 @@
     <header>
         <h1>🐾 Adopta y Rescata: Perritos de la Calle</h1>
         <p>Sistema oficial de registro y control ciudadano</p>
+        <label>Entrar como
+            <select id="usuarioRbac"></select>
+        </label>
+        <p id="resumenRbac"></p>
         <nav class="tabs">
-            <button data-vista="registro" class="activo">Registrar</button>
-            <button data-vista="mapa">Mapa</button>
-            <button data-vista="lista">Lista</button>
-            <button data-vista="estadisticas">Estadísticas</button>
-            <button data-vista="zonas">Zonas</button>
-            <button data-vista="perdidos">Perdidos</button>
+            <button data-vista="registro" data-permiso="registrar" class="activo">Registrar</button>
+            <button data-vista="mapa" data-permiso="ver">Mapa</button>
+            <button data-vista="lista" data-permiso="ver">Lista</button>
+            <button data-vista="estadisticas" data-permiso="ver">Estadísticas</button>
+            <button data-vista="zonas" data-permiso="ver">Zonas</button>
+            <button data-vista="perdidos" data-permiso="ver">Perdidos</button>
         </nav>
     </header>
 
@@ -393,7 +398,7 @@
                     <div id="errorBox" class="error-box" style="display:none;"></div>
                     <div id="successBox" class="success-box" style="display:none;"></div>
 
-                    <button type="submit">Registrar Perrito en el Sistema</button>
+                    <button type="submit" data-permiso="registrar">Registrar Perrito en el Sistema</button>
                 </form>
             </div>
         </section>
@@ -716,6 +721,9 @@
 
         document.getElementById('formPerrito').addEventListener('submit', async (e) => {
             e.preventDefault();
+            // Si el usuario escogido no tiene "registrar", el botón está apagado:
+            // Enter en un campo tampoco debe enviar el formulario.
+            if (e.submitter ? e.submitter.disabled : document.querySelector('#formPerrito [data-permiso="registrar"]').disabled) return;
 
             const errores = validarFormulario();
             mostrarErrores(errores);
@@ -1129,6 +1137,59 @@
                 estado.style.display = 'block';
             }
         }
+
+        // ======================================================
+        // RBAC (Proyecto 3): la página le pregunta a Prolog qué puede
+        // hacer cada usuario. Aquí no hay ningún rol escrito: todo viene de Prolog.
+        // ======================================================
+        const selectorUsuario = document.getElementById('usuarioRbac');
+        const resumenRbac = document.getElementById('resumenRbac');
+
+        async function cargarUsuariosRbac() {
+            try {
+                const usuarios = await (await fetch(`${API_BASE}/rbac/usuarios`)).json();
+                selectorUsuario.innerHTML = usuarios
+                    .map(u => `<option value="${u.usuario}">${u.usuario} (${u.rol})</option>`)
+                    .join('');
+                await aplicarPermisos();
+            } catch (error) {
+                console.warn('No se pudo consultar el RBAC de Prolog:', error);
+                apagarTodo();
+            }
+        }
+
+        async function aplicarPermisos() {
+            try {
+                const url = `${API_BASE}/rbac/permisos?usuario=${encodeURIComponent(selectorUsuario.value)}`;
+                const respuesta = await (await fetch(url)).json();
+                resumenRbac.textContent = `${respuesta.usuario} puede: ${respuesta.permisos.join(', ')}`;
+                document.querySelectorAll('[data-permiso]').forEach(boton => {
+                    boton.disabled = !respuesta.permisos.includes(boton.dataset.permiso);
+                });
+                irAPrimeraPestanaPermitida();
+            } catch (error) {
+                console.warn('No se pudieron consultar los permisos:', error);
+                apagarTodo();
+            }
+        }
+
+        // Si la pestaña abierta quedó apagada (ej. "Registrar" para un visitante),
+        // se pasa a la primera pestaña que el usuario sí puede usar.
+        function irAPrimeraPestanaPermitida() {
+            const activa = document.querySelector('nav.tabs button.activo');
+            if (activa && !activa.disabled) return;
+            const libre = document.querySelector('nav.tabs button:not(:disabled)');
+            if (libre) mostrarVista(libre.dataset.vista);
+        }
+
+        // Si Prolog no contesta, nadie pasa.
+        function apagarTodo() {
+            resumenRbac.textContent = 'No se pudo conectar con el servicio de permisos.';
+            document.querySelectorAll('[data-permiso]').forEach(b => { b.disabled = true; });
+        }
+
+        selectorUsuario.addEventListener('change', aplicarPermisos);
+        cargarUsuariosRbac();
     </script>
 </body>
 </html> 

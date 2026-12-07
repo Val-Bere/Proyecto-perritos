@@ -432,6 +432,58 @@ Para probar cámara y geolocalización desde un teléfono (requieren HTTPS):
 > Nota: la URL cambia cada vez que se vuelve a correr el túnel.
 
 
+## Proyecto 3: permisos con RBAC en Prolog
+
+La app ahora distingue quién puede qué. **La decisión la toma Prolog** (`logico/rbac.pl`); la página solo pregunta y pinta lo que Prolog contestó. No hay ningún `if rol == ...` en JavaScript, Python ni Elixir.
+
+**Integración escogida: la 1 (la página le pregunta a Prolog por HTTP).** Al escoger un usuario en "Entrar como…", la página pide sus permisos y apaga los botones y pestañas que no puede usar.
+
+```
+navegador ── GET /rbac/... ──▶ nginx (proxy) ──▶ servicio logico (web.pl, puerto 8000) ──▶ rbac.pl
+```
+
+### Los roles (en niveles: cada uno hereda del de abajo)
+
+| Nivel | Rol | Permiso directo | Tiene, contando lo heredado | Usuario de ejemplo |
+|---|---|---|---|---|
+| 0 | visitante | `ver` | ver | marisol |
+| 1 | usuario | `registrar` | registrar, ver | valery |
+| 2 | moderador | `editar` | editar, registrar, ver | alma |
+| 3 | admin | `borrar` | borrar, editar, registrar, ver | daniel |
+
+### Permiso que necesita cada cosa de la página
+
+| Pestaña o botón | Permiso |
+|---|---|
+| Registrar (pestaña y botón del formulario) | `registrar` |
+| Mapa, Lista, Estadísticas, Zonas, Perdidos | `ver` |
+
+### Dónde está cada pieza
+
+| Qué | Dónde |
+|---|---|
+| Roles, permisos, usuarios y reglas (`tiene/2`, `puede/2`, `decision/3`) | `logico/rbac.pl` |
+| Prolog contestando por HTTP (`/rbac/usuarios`, `/rbac/permisos`, `/rbac/puede`) | `logico/web.pl` |
+| Arranque del servicio (HTTP y socket) y su imagen de Docker | `logico/servidor.pl`, `logico/socket.pl`, `logico/Dockerfile` |
+| Servicio `logico` en el compose, y la ruta `/rbac/` del proxy | `docker-compose.yml`, `proxy/nginx.conf` |
+| Selector "Entrar como…" y los botones que se apagan | `index.html` (sección RBAC al final del script) |
+
+### Cómo se prueba
+
+1. `docker compose up --build` y abrir `http://localhost:8080`.
+2. En "Entrar como…" escoger, del más bajo al más alto: marisol, valery, alma y daniel. Cada uno apaga distinto: marisol (visitante) no puede registrar; los demás sí.
+3. Preguntarle directo al RBAC:
+   ```
+   curl "http://localhost:8080/rbac/permisos?usuario=alma"
+   curl -i "http://localhost:8080/rbac/puede?usuario=alma&permiso=borrar"   # 403 prohibido
+   curl -i "http://localhost:8080/rbac/puede?usuario=daniel&permiso=borrar" # 200 permitido
+   curl -i "http://localhost:8080/rbac/puede?usuario=juan&permiso=ver"      # 401 no identificado
+   ```
+4. En la terminal, sin Docker: `cd logico && swipl rbac.pl` y consultar, por ejemplo, `?- puede(valery, borrar).` o `?- tiene(moderador, P).`
+5. Si se cambia `logico/rbac.pl`: `docker compose up --build logico`.
+
+> Esta integración **muestra** lo que cada quien puede: apagar un botón no bloquea a quien llame directamente a un servicio. Si Prolog no contesta, la página apaga todo (nadie pasa).
+
 ## Del P1 al P2
 
 **Qué había al terminar el P1:** frontend (`index.html`, con mapa Leaflet), backend FastAPI + SQLAlchemy que también sirve el frontend, y base MySQL/MariaDB con perritos, razas y colores.
