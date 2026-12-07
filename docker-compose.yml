@@ -39,6 +39,13 @@ services:
       bd:
         condition: service_healthy
 
+  # Proyecto 3: el RBAC en Prolog (roles, permisos, usuarios y reglas).
+  # Sin "ports": solo se le habla por la red interna de Docker (el proxy lo
+  # alcanza en /rbac/). Si cambias logico/rbac.pl: docker compose up --build logico
+  logico:
+    build: ./logico
+    init: true # para que el contenedor se detenga sin esperar 10 s
+
   funcional:
     build: ./funcional
     environment:
@@ -56,6 +63,7 @@ services:
     depends_on:
       - backend
       - funcional
+      - logico
 
   tunel:
     image: cloudflare/cloudflared:latest

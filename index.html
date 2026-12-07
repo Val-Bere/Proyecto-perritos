@@ -62,7 +62,7 @@
         }
 
         nav.tabs button.activo { background: var(--primary); color: white; }
-                button:disabled { opacity: .4; cursor: not-allowed; }
+        button:disabled { opacity: .4; cursor: not-allowed; }
 
         /* Cada "vista" es una sección que se muestra u oculta */
         .vista { display: none; }
@@ -325,12 +325,12 @@
     <header>
         <h1>🐾 Adopta y Rescata: Perritos de la Calle</h1>
         <p>Sistema oficial de registro y control ciudadano</p>
-                <label>Entrar como
+        <label>Entrar como
             <select id="usuarioRbac"></select>
         </label>
         <p id="resumenRbac"></p>
         <nav class="tabs">
-                        <button data-vista="registro" data-permiso="registrar" class="activo">Registrar</button>
+            <button data-vista="registro" data-permiso="registrar" class="activo">Registrar</button>
             <button data-vista="mapa" data-permiso="ver">Mapa</button>
             <button data-vista="lista" data-permiso="ver">Lista</button>
             <button data-vista="estadisticas" data-permiso="ver">Estadísticas</button>
@@ -398,7 +398,7 @@
                     <div id="errorBox" class="error-box" style="display:none;"></div>
                     <div id="successBox" class="success-box" style="display:none;"></div>
 
-                    <button type="submit"><button type="submit" data-permiso="registrar">Registrar Perrito en el Sistema</button></button>
+                    <button type="submit" data-permiso="registrar">Registrar Perrito en el Sistema</button>
                 </form>
             </div>
         </section>
@@ -721,6 +721,9 @@
 
         document.getElementById('formPerrito').addEventListener('submit', async (e) => {
             e.preventDefault();
+            // Si el usuario escogido no tiene "registrar", el botón está apagado:
+            // Enter en un campo tampoco debe enviar el formulario.
+            if (e.submitter ? e.submitter.disabled : document.querySelector('#formPerrito [data-permiso="registrar"]').disabled) return;
 
             const errores = validarFormulario();
             mostrarErrores(errores);
@@ -1134,7 +1137,8 @@
                 estado.style.display = 'block';
             }
         }
-            // ======================================================
+
+        // ======================================================
         // RBAC (Proyecto 3): la página le pregunta a Prolog qué puede
         // hacer cada usuario. Aquí no hay ningún rol escrito: todo viene de Prolog.
         // ======================================================
@@ -1162,10 +1166,20 @@
                 document.querySelectorAll('[data-permiso]').forEach(boton => {
                     boton.disabled = !respuesta.permisos.includes(boton.dataset.permiso);
                 });
+                irAPrimeraPestanaPermitida();
             } catch (error) {
                 console.warn('No se pudieron consultar los permisos:', error);
                 apagarTodo();
             }
+        }
+
+        // Si la pestaña abierta quedó apagada (ej. "Registrar" para un visitante),
+        // se pasa a la primera pestaña que el usuario sí puede usar.
+        function irAPrimeraPestanaPermitida() {
+            const activa = document.querySelector('nav.tabs button.activo');
+            if (activa && !activa.disabled) return;
+            const libre = document.querySelector('nav.tabs button:not(:disabled)');
+            if (libre) mostrarVista(libre.dataset.vista);
         }
 
         // Si Prolog no contesta, nadie pasa.
