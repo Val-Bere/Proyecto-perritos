@@ -453,10 +453,14 @@ navegador ── GET /rbac/... ──▶ nginx (proxy) ──▶ servicio logico
 
 ### Permiso que necesita cada cosa de la página
 
-| Pestaña o botón | Permiso |
-|---|---|
-| Registrar (pestaña y botón del formulario) | `registrar` |
-| Mapa, Lista, Estadísticas, Zonas, Perdidos | `ver` |
+| Pestaña o botón | Permiso | La ven |
+|---|---|---|
+| Mapa, Lista | `ver` | todos |
+| Registrar (pestaña y botón del formulario) | `registrar` | valery, alma, daniel |
+| Zonas, Perdidos | `editar` | alma, daniel |
+| Estadísticas | `borrar` | solo daniel |
+
+Así cada rol desbloquea algo nuevo: el visitante ve 2 pestañas, el usuario 3, el moderador 5 y el admin las 6. El reparto se cambia con el atributo `data-permiso` de cada pestaña en `index.html`; no hace falta tocar `rbac.pl`.
 
 ### Dónde está cada pieza
 
