@@ -3,7 +3,7 @@
 %
 %   GET /rbac/usuarios                          los usuarios con su rol
 %   GET /rbac/permisos?usuario=ana              todo lo que puede hacer ana
-%   GET /rbac/puede?usuario=ana&permiso=borrar  200 permitido, 403 prohibido, 401 no identificado
+%   GET /rbac/puede?usuario=ana&permiso=administrar  200 permitido, 403 prohibido, 401 no identificado
 %
 % Aquí no hay ninguna regla: solo se traducen peticiones HTTP a preguntas para
 % rbac.pl y la respuesta se manda como JSON.
