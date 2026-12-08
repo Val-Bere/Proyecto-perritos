@@ -448,8 +448,8 @@ navegador ── GET /rbac/... ──▶ nginx (proxy) ──▶ servicio logico
 |---|---|---|---|---|
 | 0 | visitante | `ver` | ver | marisol |
 | 1 | usuario | `registrar` | registrar, ver | valery |
-| 2 | moderador | `editar` | editar, registrar, ver | alma |
-| 3 | admin | `borrar` | borrar, editar, registrar, ver | daniel |
+| 2 | moderador | `analizar` | analizar, registrar, ver | alma |
+| 3 | admin | `administrar` | administrar, analizar, registrar, ver | daniel |
 
 ### Permiso que necesita cada cosa de la página
 
@@ -457,8 +457,10 @@ navegador ── GET /rbac/... ──▶ nginx (proxy) ──▶ servicio logico
 |---|---|---|
 | Mapa, Lista | `ver` | todos |
 | Registrar (pestaña y botón del formulario) | `registrar` | valery, alma, daniel |
-| Zonas, Perdidos | `editar` | alma, daniel |
-| Estadísticas | `borrar` | solo daniel |
+| Zonas, Perdidos | `analizar` | alma, daniel |
+| Estadísticas | `administrar` | solo daniel |
+
+Qué significa cada permiso en esta app: `ver` es consultar el mapa y la lista; `registrar` es dar de alta un perrito; `analizar` es usar los análisis del P2 (Zonas de concentración y Perros perdidos); `administrar` es el panel de Estadísticas.
 
 Así cada rol desbloquea algo nuevo: el visitante ve 2 pestañas, el usuario 3, el moderador 5 y el admin las 6. El reparto se cambia con el atributo `data-permiso` de cada pestaña en `index.html`; no hace falta tocar `rbac.pl`.
 
@@ -479,11 +481,11 @@ Así cada rol desbloquea algo nuevo: el visitante ve 2 pestañas, el usuario 3, 
 3. Preguntarle directo al RBAC:
    ```
    curl "http://localhost:8080/rbac/permisos?usuario=alma"
-   curl -i "http://localhost:8080/rbac/puede?usuario=alma&permiso=borrar"   # 403 prohibido
-   curl -i "http://localhost:8080/rbac/puede?usuario=daniel&permiso=borrar" # 200 permitido
+   curl -i "http://localhost:8080/rbac/puede?usuario=alma&permiso=administrar"   # 403 prohibido
+   curl -i "http://localhost:8080/rbac/puede?usuario=daniel&permiso=administrar" # 200 permitido
    curl -i "http://localhost:8080/rbac/puede?usuario=juan&permiso=ver"      # 401 no identificado
    ```
-4. En la terminal, sin Docker: `cd logico && swipl rbac.pl` y consultar, por ejemplo, `?- puede(valery, borrar).` o `?- tiene(moderador, P).`
+4. En la terminal, sin Docker: `cd logico && swipl rbac.pl` y consultar, por ejemplo, `?- puede(valery, administrar).` o `?- tiene(moderador, P).`
 5. Si se cambia `logico/rbac.pl`: `docker compose up --build logico`.
 
 > Esta integración **muestra** lo que cada quien puede: apagar un botón no bloquea a quien llame directamente a un servicio. Si Prolog no contesta, la página apaga todo (nadie pasa).

@@ -9,8 +9,8 @@ hereda(admin, moderador).
 % directo(R, P): el permiso P se le dio directamente al rol R
 directo(visitante, ver).
 directo(usuario, registrar).
-directo(moderador, editar).
-directo(admin, borrar).
+directo(moderador, analizar).
+directo(admin, administrar).
 
 % ---- los usuarios de ejemplo: uno con cada rol ----
 usuario(marisol).
